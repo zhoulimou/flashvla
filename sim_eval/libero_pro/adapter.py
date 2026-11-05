@@ -170,9 +170,15 @@ class Pi05LiberoProAdapter:
             if hasattr(config, attr):
                 setattr(config, attr, False)
 
-        policy = get_policy_class(config.type).from_pretrained(
-            str(model_path), config=config
-        )
+        # Skip the random init that from_pretrained discards anyway.  With 8
+        # runners this turned a multi-minute CPU slog into a fast load; the
+        # repo's eval.py documents the weights as bit-identical.
+        from flashvla.startup import no_random_init
+
+        with no_random_init():
+            policy = get_policy_class(config.type).from_pretrained(
+                str(model_path), config=config
+            )
         verify_checkpoint_loaded(policy, model_path / "model.safetensors")
         policy.eval()
 
