@@ -31,3 +31,18 @@ def test_rejects_missing_key(tmp_path):
     save_file({"other": torch.tensor([1.0])}, str(p))
     with pytest.raises(RuntimeError, match="missing"):
         verify_checkpoint_loaded(_Fake(), p)
+
+
+class _FakePrefixed(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.model = torch.nn.Module()
+        self.model.action_out_proj = torch.nn.Linear(1, 1, bias=True)
+        with torch.no_grad():
+            self.model.action_out_proj.bias.fill_(1.5)
+
+
+def test_accepts_model_prefixed_policy_state(tmp_path):
+    p = tmp_path / "model.safetensors"
+    save_file({"action_out_proj.bias": torch.tensor([1.5])}, str(p))
+    verify_checkpoint_loaded(_FakePrefixed(), p)

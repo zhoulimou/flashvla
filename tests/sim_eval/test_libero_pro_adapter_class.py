@@ -82,3 +82,45 @@ def test_create_adapter_requires_model_path():
 
     with pytest.raises(TypeError):
         create_adapter()
+
+
+def test_adapter_config_defaults_to_bfloat16():
+    from sim_eval.libero_pro.adapter import AdapterConfig
+
+    assert AdapterConfig(model_path="x").dtype == "bfloat16"
+
+
+def test_registers_legacy_relative_actions_name():
+    from lerobot.processor.pipeline import ProcessorStepRegistry
+
+    from sim_eval.libero_pro.adapter import _register_legacy_processor_names
+
+    _register_legacy_processor_names()
+    assert "relative_actions_processor" in ProcessorStepRegistry._registry
+
+
+def test_adapt_image_keys_renames_and_adds_empty(adapter):
+    import torch
+
+    adapter._image_map = {
+        "observation.images.image": "observation.images.base_0_rgb",
+        "observation.images.image2": "observation.images.left_wrist_0_rgb",
+    }
+    adapter._empty_images = ("observation.images.right_wrist_0_rgb",)
+    obs = {
+        "observation.images.image": torch.zeros(1, 3, 4, 4),
+        "observation.images.image2": torch.ones(1, 3, 4, 4),
+    }
+    out = adapter._adapt_image_keys(obs)
+    assert "observation.images.base_0_rgb" in out
+    assert "observation.images.left_wrist_0_rgb" in out
+    assert out["observation.images.right_wrist_0_rgb"].shape == (1, 3, 4, 4)
+    assert not out["observation.images.right_wrist_0_rgb"].any()
+
+
+def test_act_slices_padded_action_to_seven(adapter):
+    import numpy as np
+
+    adapter._policy_postprocessor = lambda action: np.zeros((1, 32), dtype=np.float32)
+    out = adapter.act(_obs())
+    assert out.shape == (7,)

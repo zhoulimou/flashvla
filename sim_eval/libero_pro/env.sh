@@ -17,6 +17,14 @@ export TASK_QUEUE_ENABLE=2
 # to pure Python and the zero-action smoke passes.
 export NUMBA_DISABLE_JIT=1
 
+# .10 cannot reach huggingface.co. The paligemma tokenizer is already in the
+# local HF cache; force offline so transformers does not hang in SYN-SENT.
+export HF_HUB_OFFLINE=1
+export TRANSFORMERS_OFFLINE=1
+
+# One line per runner: shape/range of the first 7D action.
+export LIBERO_PRO_DEBUG_ACTION="${LIBERO_PRO_DEBUG_ACTION:-1}"
+
 if [ -f "$LIBERO_PRO_BUNDLE/client.env" ]; then
   set -a
   # shellcheck disable=SC1091
