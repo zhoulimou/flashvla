@@ -7,6 +7,8 @@ they are the part of the adapter that can be unit-tested without a device.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -14,6 +16,19 @@ import numpy as np
 CANONICAL_CAMERAS = ("agentview", "robot0_eye_in_hand")
 CANONICAL_FIELDS = ("robot0_eef_pos", "robot0_eef_quat_xyzw", "robot0_gripper_qpos")
 ACTION_DIM = 7
+
+try:  # installed by `pip install -e service-source` in the runner env
+    from libero_remote.runner.agent import AgentCapabilities
+except ImportError:  # structural fallback so the adapter can be unit-tested
+    @dataclass(frozen=True)
+    class AgentCapabilities:  # type: ignore[no-redef]
+        agent_name: str
+        agent_version: str
+        protocol_version: str = "1.0"
+        required_cameras: tuple[str, ...] = CANONICAL_CAMERAS
+        required_observation_fields: tuple[str, ...] = CANONICAL_FIELDS
+        control_mode: str = "relative"
+        maximum_inference_seconds: float = 120.0
 
 
 def _batched(value: Any, dtype: Any) -> np.ndarray:
@@ -72,3 +87,130 @@ def validate_action(action: Any, low: float = -1.0, high: float = 1.0) -> np.nda
     if not np.isfinite(array).all():
         raise ValueError("action values must be finite")
     return np.ascontiguousarray(np.clip(array, low, high), dtype=np.float32)
+
+
+@dataclass(frozen=True)
+class AdapterConfig:
+    model_path: str
+    device: str = "npu"
+    tokenizer_path: str = ""
+    overlap_steps: int = 0
+    skip_stale_actions: bool = False
+
+
+class Pi05LiberoProAdapter:
+    """LIBERO-Pro AgentAdapter for the FlashVLA pi05 policy family."""
+
+    AGENT_NAME = "flashvla-pi05"
+    AGENT_VERSION = "0.1.0"
+
+    def __init__(
+        self,
+        policy: Any,
+        env_preprocessor: Any,
+        policy_preprocessor: Any,
+        policy_postprocessor: Any,
+        action_manager: Any = None,
+    ) -> None:
+        self._policy = policy
+        self._env_preprocessor = env_preprocessor
+        self._policy_preprocessor = policy_preprocessor
+        self._policy_postprocessor = policy_postprocessor
+        self._action_manager = action_manager
+        self._instruction = ""
+
+    @classmethod
+    def load(cls, cfg: AdapterConfig) -> "Pi05LiberoProAdapter":
+        import flashvla.npu_support  # noqa: F401  (registers the npu device)
+        from lerobot.configs import PreTrainedConfig
+        from lerobot.processor import PolicyProcessorPipeline
+        from lerobot.processor.env_processor import LiberoProcessorStep
+
+        from flashvla.policies.factory import get_policy_class, make_pre_post_processors
+
+        from .checkpoint import verify_checkpoint_loaded
+
+        model_path = Path(cfg.model_path)
+        config = PreTrainedConfig.from_pretrained(str(model_path))
+        if config.type not in ("pi05", "pi05-flashvla"):
+            raise TypeError(f"expected a pi05 checkpoint, got {config.type!r}")
+        config.device = cfg.device
+        for attr in ("compile_model", "gradient_checkpointing"):
+            if hasattr(config, attr):
+                setattr(config, attr, False)
+
+        policy = get_policy_class(config.type).from_pretrained(
+            str(model_path), config=config
+        )
+        verify_checkpoint_loaded(policy, model_path / "model.safetensors")
+        policy.eval()
+
+        overrides = {"device_processor": {"device": cfg.device}}
+        if cfg.tokenizer_path:
+            overrides["tokenizer_processor"] = {"tokenizer_name": cfg.tokenizer_path}
+        policy_preprocessor, policy_postprocessor = make_pre_post_processors(
+            policy_cfg=config,
+            pretrained_path=str(model_path),
+            preprocessor_overrides=overrides,
+        )
+        env_preprocessor = PolicyProcessorPipeline(steps=[LiberoProcessorStep()])
+
+        action_manager = None
+        if config.type == "pi05-flashvla" or cfg.overlap_steps > 0:
+            from flashvla.async_manager import AsyncStreamingActionManager
+
+            action_manager = AsyncStreamingActionManager(
+                policy,
+                overlap_steps=cfg.overlap_steps,
+                skip_stale_actions=cfg.skip_stale_actions,
+            )
+
+        return cls(
+            policy=policy,
+            env_preprocessor=env_preprocessor,
+            policy_preprocessor=policy_preprocessor,
+            policy_postprocessor=policy_postprocessor,
+            action_manager=action_manager,
+        )
+
+    def describe(self) -> AgentCapabilities:
+        return AgentCapabilities(
+            agent_name=self.AGENT_NAME,
+            agent_version=self.AGENT_VERSION,
+            required_cameras=CANONICAL_CAMERAS,
+            required_observation_fields=CANONICAL_FIELDS,
+            control_mode="relative",
+            maximum_inference_seconds=120.0,
+        )
+
+    def reset(self, context: Any) -> None:
+        del context
+        self._instruction = ""
+        if self._action_manager is not None:
+            self._action_manager.reset()
+
+    def act(self, observation: dict) -> np.ndarray:
+        from lerobot.envs.utils import preprocess_observation
+
+        model_observation = preprocess_observation(to_lerobot_observation(observation))
+        instruction = observation.get("instruction", self._instruction)
+        self._instruction = "" if instruction is None else str(instruction)
+        model_observation["task"] = self._instruction
+        model_observation = self._env_preprocessor(model_observation)
+        model_observation = self._policy_preprocessor(model_observation)
+
+        if self._action_manager is not None:
+            action = self._action_manager.act(model_observation)
+        else:
+            action = self._policy.select_action(model_observation)
+        action = self._policy_postprocessor(action)
+        return validate_action(action)
+
+    def close(self) -> None:
+        close = getattr(self._policy, "close", None)
+        if callable(close):
+            close()
+
+
+def create_adapter(**kwargs: Any) -> Pi05LiberoProAdapter:
+    return Pi05LiberoProAdapter.load(AdapterConfig(**kwargs))
