@@ -60,6 +60,13 @@ C/D 使用同一份转换后的数据集、同一 seed、同一 batch/step 预�
 
 ### 评测协议
 
+> **A（`pi05_base` 零样本）的重要限制**：原始 π0.5 预训练 checkpoint 不是 LIBERO 原生格式——
+> 输入是 3 路相机（`base_0_rgb` + 左右腕）、state/action 都是 32 维、且没有 LIBERO 的
+> 归一化统计。adapter 的做法是：agentview→`base_0_rgb`、腕部→`left_wrist_0_rgb`、
+> `right_wrist_0_rgb` 用全零空图像，输出动作取前 7 维。因此 A 的数字是**在这套适配下的
+> 零样本迁移**，不是原生 LIBERO 基线；解释 A 的低分时必须带上这个前提。
+> B/C/D 使用 LIBERO 原生 checkpoint，不受影响。
+
 - 数据：`--split test`，339 个 held-out instance（8 BASE + 331 扰动），四个 suite。
 - **seed / init state 语义**：官方 client 默认把 seeds 与 init states **成对**使用
   （`--seed 42 43 44 --init-state-ids 0 1 2` → 42↔0、43↔1、44↔2）；单值会广播。
@@ -123,6 +130,16 @@ payload 234,281,567,307 bytes；评测包 `zhouxueyang/LIBERO-Pro2.0-Eval`，以
 与 `manifests/evaluation_manifest.json` 为准。`evaluation.zip` 自带官方 eval service
 （代码 + BDDL + 40 个 initial-state 文件），不是只含数据；P0.2 部署官方服务，不自己重写。
 `assets.zip` 473MB，只含物体/场景/纹理/扰动资产。
+
+**`.10` 实测补充（2026-11-05）**：
+- `.10` 直连 **hf-mirror.com**（200）；Mac→`.10` 链路约 33KB/s，451MB 的 assets.zip
+  不能经 Mac 中继，必须用镜像在 `.10` 上直接下载。
+- `.9`→`.10` 内网 RTT 0.2ms；`.9` 现有 `/root/.ssh/id_ed25519_to8` 可登录 `.10`，
+  21GB 权重直传几分钟完成，sha256 两端一致。
+- aarch64 上官方 lock 有三处 x86-only pin：`torch==1.11.0+cpu`→`1.11.0`、
+  `torchvision==0.12.0+cpu`→`0.12.0`、`opencv-python`→`opencv-python-headless`
+  （同版本 4.6.0.66）。只换 wheel，不改 MuJoCo/robosuite；补丁写在 bundle 的 `PATCHES.md`。
+- conda-forge 官方源 ~146KB/s，清华镜像 ~2MB/s；`environment.yml` 的 channel 换镜像。
 
 1. 下载（Mac 代理，`.10` 直连 HF 不通）：
    - Eval：`evaluation.zip` + `assets.zip` ≈ 480MB。
