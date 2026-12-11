@@ -189,7 +189,7 @@ Partial results are written after every completed task to
 crashed run keeps the tasks it already finished. The final `eval_info.json` still contains
 `per_task`, `per_group`, `overall` and now also a `progress` block.
 
-Operational pitfalls (all verified on 192.168.45.9):
+Operational pitfalls (all verified on the shared 8-chip Ascend node):
 
 * **Do not kill "duplicate" eval processes.** Each eval has 3 extra children with the same
   cmdline; they are the CANN TBE kernel-cache `SyncManager` daemons

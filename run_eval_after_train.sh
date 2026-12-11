@@ -26,8 +26,9 @@ SKIP_WAIT=${SKIP_WAIT:-0}
 
 # .9 first: it is ours end to end. .10 and .8 can be reclaimed by their owners,
 # so they take the tail of the queue rather than the critical path.
-HOSTS="192.168.45.9 192.168.45.10 192.168.45.8"
-REMOTE_HOSTS="192.168.45.10 192.168.45.8"
+PRIMARY_HOST=${PRIMARY_HOST:?set PRIMARY_HOST to the address of the host this script runs on}
+REMOTE_HOSTS=${REMOTE_HOSTS:?set REMOTE_HOSTS to a space-separated list of the other NPU hosts}
+HOSTS="$PRIMARY_HOST $REMOTE_HOSTS"
 
 say() { echo "[eval-dispatch $(date '+%F %T')] $*" | tee -a "$EVALLOG"; }
 
@@ -60,7 +61,7 @@ say "checkpoint: $CKPT"
 declare -A CHIPLIST
 say "probing free chips"
 for h in $HOSTS; do
-  if [ "$h" = "192.168.45.9" ]; then
+  if [ "$h" = "$PRIMARY_HOST" ]; then
     cs=$($PY - <<'INNER' 2>/dev/null
 import re, subprocess
 out = subprocess.run(["/usr/local/bin/npu-smi", "info"], capture_output=True, text=True).stdout
@@ -147,7 +148,7 @@ for slot in "${SLOTS[@]}"; do
   [ -z "$q" ] && continue
 
   pol=$CKPT
-  [ "$h" != "192.168.45.9" ] && pol=/home/data/flashvla/weights/prod50k
+  [ "$h" != "$PRIMARY_HOST" ] && pol=/home/data/flashvla/weights/prod50k
 
   runner=/tmp/shardq_${c}.sh
   {
@@ -162,7 +163,7 @@ for slot in "${SLOTS[@]}"; do
   } > "$runner"
   chmod +x "$runner"
 
-  if [ "$h" = "192.168.45.9" ]; then
+  if [ "$h" = "$PRIMARY_HOST" ]; then
     setsid nohup bash "$runner" >> "$LOG_ROOT/shard_q_${c}.log" 2>&1 < /dev/null &
   else
     scp -q -i "$KEY" -o StrictHostKeyChecking=no "$runner" root@"$h":"$runner" 2>/dev/null
