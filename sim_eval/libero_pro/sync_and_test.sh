@@ -3,7 +3,7 @@
 # Usage: bash sim_eval/libero_pro/sync_and_test.sh [pytest args...]
 set -uo pipefail
 KEY=/Users/limou/projects/PI_0p5_FlashVLA/.ssh/id_ed25519_45
-HOST=root@192.168.45.10
+HOST="${HOST:?set HOST to <user>@<host> of the LIBERO-Pro server}"
 WS=/home/data/libero-pro/dev-workspace
 SSHOPTS=(-i "$KEY" -o UserKnownHostsFile=/tmp/kh_cluster -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"

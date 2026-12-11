@@ -51,7 +51,7 @@
 #!/bin/bash
 set -uo pipefail
 KEY=/Users/limou/projects/PI_0p5_FlashVLA/.ssh/id_ed25519_45
-HOST=root@192.168.45.10
+HOST=root@<libero-pro-host>
 WS=/home/data/libero-pro/dev-workspace
 SSHOPTS=(-i "$KEY" -o UserKnownHostsFile=/tmp/kh_cluster -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -427,9 +427,9 @@ Mac 侧用 `curl -x http://127.0.0.1:50667 -L` 下载 `evaluation.zip`、`assets
 ```bash
 KEY=/Users/limou/projects/PI_0p5_FlashVLA/.ssh/id_ed25519_45
 SSHOPTS=(-i "$KEY" -o UserKnownHostsFile=/tmp/kh_cluster -o StrictHostKeyChecking=accept-new)
-ssh "${SSHOPTS[@]}" root@192.168.45.10 'mkdir -p /home/data/libero-pro/weights'
-ssh "${SSHOPTS[@]}" root@192.168.45.9 'tar -C /home/data/flashvla/weights -cf - pi05_base pi05_libero_finetuned_v044' \
-  | ssh "${SSHOPTS[@]}" root@192.168.45.10 'tar -C /home/data/libero-pro/weights -xf -'
+ssh "${SSHOPTS[@]}" root@<libero-pro-host> 'mkdir -p /home/data/libero-pro/weights'
+ssh "${SSHOPTS[@]}" root@<ascend-host> 'tar -C /home/data/flashvla/weights -cf - pi05_base pi05_libero_finetuned_v044' \
+  | ssh "${SSHOPTS[@]}" root@<libero-pro-host> 'tar -C /home/data/libero-pro/weights -xf -'
 ```
 
 传完在两端各算一次 `sha256sum model.safetensors`，必须一致。
