@@ -2,7 +2,7 @@ from sim_eval.libero_pro.protocol import P0, P1, plan_argv, submit_argv, export_
 
 
 def test_p0_is_official_30_seed_prefix():
-    assert P0 == {"split": "test", "seed": 142, "num_seeds": 3, "init_state_ids": (0,)}
+    assert P0 == {"split": "test", "seed": 142, "num_seeds": 1, "init_state_ids": (0,)}
     assert P1["num_seeds"] == 30 and P1["seed"] == P0["seed"]
 
 
@@ -12,7 +12,7 @@ def test_plan_argv_exact():
         "python", "service-source/scripts/run_grouped_eval.py",
         "--base-url", "http://127.0.0.1:8000",
         "plan", "--split", "test", "--group", "all",
-        "--suite", "libero_goal", "--seed", "142", "--num-seeds", "3",
+        "--suite", "libero_goal", "--seed", "142", "--num-seeds", "1",
         "--init-state-ids", "0", "--control-mode", "relative",
         "--output-dir", "/tmp/plan",
     ]
@@ -24,7 +24,7 @@ def test_submit_argv_exact():
         "python", "service-source/scripts/run_grouped_eval.py",
         "--base-url", "http://127.0.0.1:8000",
         "submit", "--split", "test", "--group", "all",
-        "--seed", "142", "--num-seeds", "3",
+        "--seed", "142", "--num-seeds", "1",
         "--init-state-ids", "0", "--control-mode", "relative",
         "--output-dir", "/tmp/run",
     ]

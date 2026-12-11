@@ -1,13 +1,15 @@
 """Frozen evaluation protocol for LIBERO-Pro2.0 Stage 1.
 
-P0 is the first three seeds of the official 30-seed example, so P0 episodes
-are a strict subset of P1.  The official client pairs seeds with initial
-states by default; a single initial state is broadcast.
+P0 is the first seed of the official 30-seed example, so P0 episodes are a
+strict subset of P1.  The user chose 1 seed for Stage 1 after the smoke
+measured ~0.65 s/step (a full 3-seed P0 would be ~7 h per model).  The
+official client pairs seeds with initial states by default; a single
+initial state is broadcast.
 """
 
 from __future__ import annotations
 
-P0 = {"split": "test", "seed": 142, "num_seeds": 3, "init_state_ids": (0,)}
+P0 = {"split": "test", "seed": 142, "num_seeds": 1, "init_state_ids": (0,)}
 P1 = {"split": "test", "seed": 142, "num_seeds": 30, "init_state_ids": (0,)}
 
 CONTROL_MODE = "relative"

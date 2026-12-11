@@ -14,7 +14,7 @@
 
 - **目标机是 `.10`**（8×910B3，1.3T 空闲盘，NPU 基本空闲）。`.9` 是另一条 RSI 优化任务的专用机，本计划只从 `.9` 读权重，不写任何文件、不占卡。`.8` 当前有 5 张卡被占，不使用。
 - 隔离：本任务所有文件在 `.10:/home/data/libero-pro/`，RSI run id 用 `libero-pro-*`；不改 `~/rsi/runs/flashvla-03/`、`~/rsi/remote/*`、`~/rsi/bin/remote_infer.sh` 等另一任务的资产。
-- 评测协议 P0：`--split test --seed 142 --num-seeds 3 --init-state-ids 0 --control-mode relative`，339 instances × 3 = 1,017 episodes。
+- 评测协议 P0：`--split test --seed 142 --num-seeds 1 --init-state-ids 0 --control-mode relative`，339 instances × 1 = 339 episodes（2026-11-05 修改：实测 0.65s/步，3-seed 会超预算；用户批准 1-seed）。
 - 不显式传 `--max-steps`；每套件默认 220/280/300/520。
 - 数据集 pin：`zhouxueyang/LIBERO-Pro2.0-Eval`，`release.json` + `manifests/evaluation_manifest.json`。
 - `.10` 上所有 Python 命令先 `source /usr/local/Ascend/ascend-toolkit/set_env.sh`，再激活 `flashvla-npu`；`PYTHONPATH` 必须写成 `$WS:$PYTHONPATH`，不能覆盖 CANN 路径。
@@ -87,7 +87,7 @@ git commit -m "chore(libero-pro): add remote sync/test loop for stage 1"
 
 **Interfaces:**
 - Produces:
-  - `P0: dict` = `{"split": "test", "seed": 142, "num_seeds": 3, "init_state_ids": (0,)}`
+  - `P0: dict` = `{"split": "test", "seed": 142, "num_seeds": 1, "init_state_ids": (0,)}`
   - `P1: dict` = 同上但 `num_seeds: 30`
   - `SUITE_MAX_STEPS: dict[str, int]`
   - `plan_argv(base_url: str, output_dir: str, protocol: dict, suite: str | None = None, group: str = "all") -> list[str]`
@@ -101,7 +101,7 @@ git commit -m "chore(libero-pro): add remote sync/test loop for stage 1"
 from sim_eval.libero_pro.protocol import P0, P1, plan_argv, submit_argv, export_argv
 
 def test_p0_is_official_30_seed_prefix():
-    assert P0 == {"split": "test", "seed": 142, "num_seeds": 3, "init_state_ids": (0,)}
+    assert P0 == {"split": "test", "seed": 142, "num_seeds": 1, "init_state_ids": (0,)}
     assert P1["num_seeds"] == 30 and P1["seed"] == P0["seed"]
 
 def test_plan_argv_exact():
@@ -110,7 +110,7 @@ def test_plan_argv_exact():
         "python", "service-source/scripts/run_grouped_eval.py",
         "--base-url", "http://127.0.0.1:8000",
         "plan", "--split", "test", "--group", "all",
-        "--suite", "libero_goal", "--seed", "142", "--num-seeds", "3",
+        "--suite", "libero_goal", "--seed", "142", "--num-seeds", "1",
         "--init-state-ids", "0", "--control-mode", "relative",
         "--output-dir", "/tmp/plan",
     ]
@@ -492,10 +492,10 @@ Expected: 逐位一致。若不一致，A/B 全部关闭 TQ2，并把结论记�
 
 - [ ] **Step 3: seed 有效性门禁**
 
-对同一个 test instance 用 `--num-seeds 3 --init-state-ids 0` 跑 3 条 zero-action episode，
-比较 export 里的 `initial_state` / `first_observation` / `perturbation_plan` 三个指纹。
-Expected: 至少一个指纹随 seed 变化。若三个完全相同，停止 Task 9，把协议改为变化
-`--init-state-ids 0 1 2`（成对语义），记录到设计文档后再继续。
+P0 改为 1 seed 后，3-seed 指纹对比推迟到 P1（30 seeds）或单独的 zero-action 检查；
+P0 按官方 seed/init-state 成对语义执行，export 里每个 episode 都带五个指纹，P1 时可直接
+比较同一 instance 在 seed 142/143/144 下的 `initial_state` / `first_observation` /
+`perturbation_plan` 指纹。
 
 - [ ] **Step 4: 检查动作统计**
 
@@ -571,12 +571,12 @@ Expected: 写出 `libero_pro_summary.json`，`exit_code=0`。
 
 **Interfaces:**
 - Consumes: Task 8 的 wrapper。
-- Produces: 两张表：A=`pi05_base`、B=`pi05_libero_finetuned_v044`，各 1,017 episodes，按 suite / BASE / static / dynamic 分组的 success rate。
+- Produces: 两张表：A=`pi05_base`、B=`pi05_libero_finetuned_v044`，各 339 episodes，按 suite / BASE / static / dynamic 分组的 success rate。
 
 - [ ] **Step 1: 跑 A**
 
 Run: `POLICY=/home/data/libero-pro/weights/pi05_base bash ~/rsi/bin/remote_libero_pro_eval.sh --protocol p0`
-Expected: 1,017 episodes，`failed=0`（或失败数单列），summary 写入 run 记录。
+Expected: 339 episodes，`failed=0`（或失败数单列），summary 写入 run 记录。
 
 - [ ] **Step 2: 跑 B**
 

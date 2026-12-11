@@ -71,12 +71,14 @@ C/D 使用同一份转换后的数据集、同一 seed、同一 batch/step 预�
 - **seed / init state 语义**：官方 client 默认把 seeds 与 init states **成对**使用
   （`--seed 42 43 44 --init-state-ids 0 1 2` → 42↔0、43↔1、44↔2）；单值会广播。
   官方重复评测示例是 `--seed 142 --num-seeds 30 --init-state-ids 0`。
-- **P0（迭代协议）**：直接取官方 30-seed 协议的前 3 个 seed：
-  `--seed 142 --num-seeds 3 --init-state-ids 0` = 339 × 3 = **1,017 episodes**。
-  8 卡并行约 3–4h/模型。P0 是 P1 的严格子集，数字可直接外推。
+- **P0（迭代协议）**：取官方 30-seed 协议的第一个 seed：
+  `--seed 142 --num-seeds 1 --init-state-ids 0` = 339 × 1 = **339 episodes**。
+  2026-11-05 冒烟实测 ~0.65s/步、300 步/集（MuJoCo 0.42s + 模型 0.23s），
+  339 eps / 8 卡约 **2.3h/模型**；3-seed 全量会是 ~6.9h/模型，超出 Stage 1 预算，
+  用户选择先跑 1-seed。P0 是 P1 的严格子集，数字可直接外推。
 - **P1（最终协议）**：与官方示例完全一致：
-  `--seed 142 --num-seeds 30 --init-state-ids 0` = **10,170 episodes**，
-  约 27–30h/模型。只在 C/D 的 P0 结果确认后执行，用于报告。
+  `--seed 142 --num-seeds 30 --init-state-ids 0` = **10,170 episodes**。
+  只在 C/D 的 P0 结果确认后执行，用于报告。
 - **seed 有效性门禁**：P0 开跑前，对同一个 instance 用 seed 142/143/144 各跑 1 集，
   比较服务端返回的 initial-state / first-observation / perturbation-plan 指纹。
   若三者完全相同，说明 seed 不引入环境差异，P0/P1 改为变化 init state。
@@ -140,6 +142,14 @@ payload 234,281,567,307 bytes；评测包 `zhouxueyang/LIBERO-Pro2.0-Eval`，以
   `torchvision==0.12.0+cpu`→`0.12.0`、`opencv-python`→`opencv-python-headless`
   （同版本 4.6.0.66）。只换 wheel，不改 MuJoCo/robosuite；补丁写在 bundle 的 `PATCHES.md`。
 - conda-forge 官方源 ~146KB/s，清华镜像 ~2MB/s；`environment.yml` 的 channel 换镜像。
+- **渲染**：系统 Mesa 21.3.1 的 llvmpipe 在 `libero_10 task_5`（STUDY_SCENE1 书/收纳架）
+  段错误，所有 worker 秒退；OSMesa 同样走 llvmpipe，不能绕。conda-forge
+  `mesalib=26.2.6` 装到 `/home/data/libero-pro/mesa`，`server.env` 前置其 lib 后修复。
+- **服务并发**：`server.env` 设 `LIBERO_REMOTE_MAX_SESSIONS=8` /
+  `..._PER_OWNER=8`；8 runner 实测约 **1,500 步/分钟**，1-seed P0 约 1.5–2h。
+- **其他启动项**：`NUMBA_DISABLE_JIT=1`（llvmlite 0.41 aarch64 JIT 断言）、
+  `HF_HUB_OFFLINE=1`（否则 tokenizer 联网卡死）、`OMP/MKL_NUM_THREADS=8`、
+  `flashvla.startup.no_random_init()`（8 并发加载从 >4min 降到 ~90s）。
 
 1. 下载（Mac 代理，`.10` 直连 HF 不通）：
    - Eval：`evaluation.zip` + `assets.zip` ≈ 480MB。
@@ -222,7 +232,7 @@ B 是单 checkpoint，挑最好会引入 cherry-pick 偏差。中间 checkpoint�
 | P0.1 | 下载/校验/传输 eval 包 | 否 | 0.5 天 |
 | P0.2 | `.10` 安装 eval service，Mesa EGL 跑通 healthcheck + zero-action smoke | 否 | 0.5–1 天 |
 | P0.3 | 写 π0.5 adapter，单 episode 冒烟 + seed 门禁 | 1 卡 | 0.5 天 |
-| P1 | A/B 模型 P0 评测 | 8 卡 × 2 × 3.5h | 0.5 天 |
+| P1 | A/B 模型 P0 评测（1 seed） | 8 卡 × 2 × 2.3h | 0.5 天 |
 | P0.4 | **拆到 Plan B**：234GB 训练集下载 + HDF5→LeRobot 转换 + 校验 | 否（CPU） | 1–3 天 |
 | P2 | C 训练 50k + P0 评测 | 8 卡 × 43h | 2 天 |
 | P3 | D 训练 50k + P0/1 评测 | 8 卡 × 43h | 2 天 |

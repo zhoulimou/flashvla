@@ -15,17 +15,19 @@ MODEL_PY="${MODEL_PY:-/root/miniconda3/envs/flashvla-npu/bin/python}"
 OUT="${OUT:-$HERE/results/smoke}"
 MODEL_PATH="${MODEL_PATH:-$LIBERO_PRO_WEIGHTS/pi05_base}"
 SMOKE_CHIP="${SMOKE_CHIP:-0}"
+SUITE="${SUITE:-libero_goal}"
+CASE="${CASE:-BASE}"
 mkdir -p "$OUT"
 cd "$BUNDLE"
 
 "$CLIENT_PY" service-source/scripts/run_grouped_eval.py \
   --base-url "$LIBERO_REMOTE_URL" plan \
-  --split test --group base --suite libero_goal --case BASE --num-seeds 1 --init-state-ids 0 \
+  --split test --group base --suite "$SUITE" --case "$CASE" --num-seeds 1 --init-state-ids 0 \
   --control-mode relative --output-dir "$OUT/plan"
 
 "$CLIENT_PY" service-source/scripts/run_grouped_eval.py \
   --base-url "$LIBERO_REMOTE_URL" submit \
-  --split test --group base --suite libero_goal --case BASE --num-seeds 1 --init-state-ids 0 \
+  --split test --group base --suite "$SUITE" --case "$CASE" --num-seeds 1 --init-state-ids 0 \
   --control-mode relative --output-dir "$OUT/run" > "$OUT/submit.json"
 
 RUN_ID="$("$CLIENT_PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$OUT/submit.json")"
