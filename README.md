@@ -13,6 +13,9 @@ training support.
 * [docs/ascend_baseline.md](docs/ascend_baseline.md) - measured numbers: latency, the
   end-to-end `Time/Step` decomposition, and LIBERO accuracy (98.0 % average over 2000
   episodes, matching the paper)
+* [docs/ascend_cfg_matrix.md](docs/ascend_cfg_matrix.md) - six (buffer slots, chunk
+  size) settings trained from the same pi0.5 checkpoint, each evaluated on 2000
+  episodes
 
 Branch: `feat/ascend-npu`. Quick check:
 
