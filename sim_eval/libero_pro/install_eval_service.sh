@@ -11,7 +11,7 @@ set -euo pipefail
 
 MIRROR=${MIRROR:-https://hf-mirror.com}
 HOST=${HOST:?set HOST to <user>@<host> of the LIBERO-Pro server}
-KEY=${KEY:-/Users/limou/projects/PI_0p5_FlashVLA/.ssh/id_ed25519_45}
+KEY=${KEY:-$HOME/.ssh/id_ed25519}
 REMOTE=${REMOTE:-/home/data/libero-pro}
 SSH=(ssh -i "$KEY" -o UserKnownHostsFile=/tmp/kh_cluster -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
 

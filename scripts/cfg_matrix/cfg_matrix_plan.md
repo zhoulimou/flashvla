@@ -23,7 +23,7 @@
 | A5 | 8 | 5 | 40 | 320 | 5 | 5 |
 
 ## 文件
-- 配置：`/home/z00633863/flashvla/train/configs/pi05/libero/cfg_matrix/cfg_<label>_ft10k.yaml`
+- 配置：`<repo>/train/configs/pi05/libero/cfg_matrix/cfg_<label>_ft10k.yaml`
 - 训练：`/home/data/flashvla/start_cfg_run.sh <config> 7`，日志 `logs/train_<tag>.log`
 - 评测：`/home/data/flashvla/eval_cfg_cell.sh <policy_dir> <cell> <n>`（400 eps, 21-way）
 - 统计：`/home/data/flashvla/analyze_cfg_eval.py <shards_a> <shards_b>`（McNemar + task-cluster bootstrap）

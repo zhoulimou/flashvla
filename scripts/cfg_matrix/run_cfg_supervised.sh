@@ -5,7 +5,7 @@ set -u
 CONFIG=${1:?usage: run_cfg_supervised.sh <config.yaml> [num_cards]}
 NUM=${2:-8}
 CARDS=${CARDS:-0,1,2,3,4,5,6,7}
-REPO=/home/z00633863/flashvla
+REPO="${REPO:?set REPO to the path of the flashvla repository}"
 OUT=$(grep -m1 '^output_dir:' "$CONFIG" | awk '{print $2}')
 TAG=$(basename "$CONFIG" .yaml)
 LOG=/home/data/flashvla/logs/train_${TAG}.log

@@ -4,7 +4,7 @@ W=/home/data/flashvla
 L=$W/logs
 run_one(){
   TAG=$1; OUT=$2; NAME=$3; CELL=$4
-  CONF=/home/z00633863/flashvla/train/configs/pi05/libero/cfg_matrix/${TAG}.yaml
+  CONF="${REPO:?set REPO to the path of the flashvla repository}"/train/configs/pi05/libero/cfg_matrix/${TAG}.yaml
   echo "[stage1 $(date '+%F %T')] start $TAG"
   bash "$W/start_cfg_run.sh" "$CONF" 7
   while true; do

@@ -123,7 +123,8 @@ is 1.05 pp lower. Differences of about 1 pp need the full set.
   server and use absolute paths, so copy them there. The evaluation scripts call
   `panel_cell.py` from `/home/data/flashvla/rsi-remote/fast/`; that scheduler belongs
   to the RSI harness integration and is not part of this repository.
-- Train one cell: `bash /home/data/flashvla/start_cfg_run.sh <config> <chips>`. Weights
+- Train one cell: set `REPO` to the path of the flashvla repository, then run
+  `bash /home/data/flashvla/start_cfg_run.sh <config> <chips>`. Weights
   are written to `/home/data/flashvla/train_cfg_<cell>/checkpoints/010000/pretrained_model`.
 - 400-episode screen: `bash /home/data/flashvla/eval_cfg_cell.sh <policy_dir> <cell> <n_action_steps>`.
 - Full set: `bash /home/data/flashvla/eval_cfg_full.sh <policy_dir> <cell> <n_action_steps>`.

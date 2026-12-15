@@ -2,7 +2,7 @@
 # Single-process HBM probe on chip 7.
 set -u
 CONFIG=${1:?config}
-REPO=/home/z00633863/flashvla
+REPO="${REPO:?set REPO to the path of the flashvla repository}"
 cd "$REPO" || exit 1
 export PATH="/root/miniconda3/envs/flashvla-npu/bin:$PATH"
 set +u; source /usr/local/Ascend/ascend-toolkit/set_env.sh; set -u

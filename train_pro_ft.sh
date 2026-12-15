@@ -4,7 +4,7 @@
 set -u
 CONFIG=${1:?usage: bash train_pro_ft.sh <config.yaml> [num_cards]}
 NUM=${2:-8}
-REPO=/home/z00633863/flashvla
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 cd "$REPO" || exit 1
 
 export PATH="/root/miniconda3/envs/flashvla-npu/bin:$PATH"

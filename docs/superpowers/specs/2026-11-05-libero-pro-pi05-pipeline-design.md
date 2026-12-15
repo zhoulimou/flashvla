@@ -205,7 +205,7 @@ B 是单 checkpoint，挑最好会引入 cherry-pick 偏差。中间 checkpoint�
 
 ## 9. RSI 的使用方式
 
-- `source_repo` = `/Users/limou/projects/PI_0p5_FlashVLA/flashvla`，保持 clean。
+- `source_repo` = `<project_dir>/flashvla`，保持 clean。
 - 冻结文件（`frozen/`）：Libero-Pro 评测启动脚本、run/submit/export 脚本、协议参数。
 - 每次评测 = 一次 RSI evaluate 调用；产物（per-episode JSONL、分组 summary）进 run artifact。
 - 训练作为独立 batch job 运行（setsid nohup，本地轮询），产物登记进同一 run 的

@@ -14,7 +14,7 @@
 # Usage:  SKIP_WAIT=1 bash run_eval_after_train.sh   # training already done
 set -u
 
-REPO=/home/z00633863/flashvla
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 CKPT_ROOT=/home/data/flashvla/train_50k_prod/checkpoints
 LOG_ROOT=/home/data/flashvla/logs/prod50k
 EVALLOG=/home/data/flashvla/logs/eval_prod50k.log

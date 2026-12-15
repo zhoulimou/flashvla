@@ -18,7 +18,7 @@ SEED="${6:?}"
 COMPILE_MODEL="${7:-false}"
 FUSE="${8:-false}"
 
-REPO=/home/z00633863/flashvla
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 export GPUS="${GPUS:-0 1 2 3}"
 export OUTPUT_ROOT="${OUTPUT_ROOT:-/home/data/flashvla/logs/paperE}"
 export SUITES="${SUITES:-libero_spatial libero_object libero_goal libero_10}"

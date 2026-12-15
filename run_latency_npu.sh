@@ -9,7 +9,7 @@ CFG="${1:?usage: run_latency_npu.sh <config.yaml> [chip] [tag]}"
 CARD="${2:-4}"
 TAG="${3:-$(basename "$CFG" .yaml)}"
 
-REPO=/home/z00633863/flashvla
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 OUTROOT=${OUTROOT:-/home/data/flashvla/logs/paperL}
 mkdir -p "$OUTROOT"
 LOG="$OUTROOT/${TAG}.log"

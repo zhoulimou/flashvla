@@ -50,7 +50,7 @@
 ```bash
 #!/bin/bash
 set -uo pipefail
-KEY=/Users/limou/projects/PI_0p5_FlashVLA/.ssh/id_ed25519_45
+KEY=<project_dir>/.ssh/id_ed25519_45
 HOST=root@<libero-pro-host>
 WS=/home/data/libero-pro/dev-workspace
 SSHOPTS=(-i "$KEY" -o UserKnownHostsFile=/tmp/kh_cluster -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
@@ -425,7 +425,7 @@ Mac 侧用 `curl -x http://127.0.0.1:50667 -L` 下载 `evaluation.zip`、`assets
 `.9` 到 `.10` 没有直连 SSH，用 Mac 中继流式传输，不落盘：
 
 ```bash
-KEY=/Users/limou/projects/PI_0p5_FlashVLA/.ssh/id_ed25519_45
+KEY=<project_dir>/.ssh/id_ed25519_45
 SSHOPTS=(-i "$KEY" -o UserKnownHostsFile=/tmp/kh_cluster -o StrictHostKeyChecking=accept-new)
 ssh "${SSHOPTS[@]}" root@<libero-pro-host> 'mkdir -p /home/data/libero-pro/weights'
 ssh "${SSHOPTS[@]}" root@<ascend-host> 'tar -C /home/data/flashvla/weights -cf - pi05_base pi05_libero_finetuned_v044' \
@@ -544,11 +544,11 @@ git commit -m "test(libero-pro): single-episode adapter smoke and seed gate"
 
 ```json
 {
-  "source_repo": "/Users/limou/projects/PI_0p5_FlashVLA/flashvla",
+  "source_repo": "<project_dir>/flashvla",
   "objective": {"metric": "success_rate", "mode": "max", "min_relative_improvement": 0.005},
   "constraints": {},
   "commands": {
-    "evaluate": {"argv": ["/bin/bash", "/Users/limou/rsi/bin/remote_libero_pro_eval.sh"], "timeout_seconds": 14400}
+    "evaluate": {"argv": [/bin/bash", "<project_dir>/rsi/bin/remote_libero_pro_eval.sh"], "timeout_seconds": 14400}
   },
   "review": "manual"
 }

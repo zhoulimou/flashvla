@@ -29,6 +29,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from pathlib import Path
 
 SUITES = ["libero_spatial", "libero_object", "libero_goal", "libero_10"]
 TASKS_PER_SUITE = 10
@@ -90,7 +91,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         f"exec {cli}"
     )
     print(f"[shard] {args.suite} task={args.task} chip={args.chip} -> {out}", flush=True)
-    rc = subprocess.call(["/bin/bash", "-c", script], cwd="/home/z00633863/flashvla")
+    rc = subprocess.call(["/bin/bash", "-c", script], cwd=str(Path(__file__).resolve().parents[2]))
     print(f"[shard] {args.suite} task={args.task} rc={rc}", flush=True)
     return rc
 

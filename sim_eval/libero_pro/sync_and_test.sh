@@ -2,7 +2,7 @@
 # Sync this worktree to .10 and run pytest inside the flashvla-npu env.
 # Usage: bash sim_eval/libero_pro/sync_and_test.sh [pytest args...]
 set -uo pipefail
-KEY=/Users/limou/projects/PI_0p5_FlashVLA/.ssh/id_ed25519_45
+KEY=${KEY:-$HOME/.ssh/id_ed25519}
 HOST="${HOST:?set HOST to <user>@<host> of the LIBERO-Pro server}"
 WS=/home/data/libero-pro/dev-workspace
 SSHOPTS=(-i "$KEY" -o UserKnownHostsFile=/tmp/kh_cluster -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
