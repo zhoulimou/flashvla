@@ -20,7 +20,7 @@ import os
 import threading
 import time
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import asdict, dataclass
@@ -286,6 +286,35 @@ def rollout(
     return ret
 
 
+def pin_init_states(envs: Sequence[Any], episode_indices: Sequence[int]) -> None:
+    """Select the initial state of each episode in a subset run.
+
+    LIBERO takes the initial state from a counter, not from the seed, so an
+    explicit episode index has to be mapped to ``init_state_id``. A sequential
+    full run consumes one init state in warmup and advances the counter by two
+    per batch, so episode ``i`` uses init state ``1 + 2 * i`` (measured
+    empirically).
+
+    Fails loudly when the mapping cannot be applied. Skipping an episode
+    silently would leave it on a different initial state and quietly break the
+    pairing between a subset run and a full run.
+    """
+    if len(envs) < len(episode_indices):
+        raise RuntimeError(
+            f"{len(episode_indices)} episodes were requested but only {len(envs)} "
+            "environments exist, so their initial states cannot be selected"
+        )
+    for env, episode in zip(envs, episode_indices):
+        try:
+            env.init_state_id = 1 + 2 * episode
+        except AttributeError as error:
+            raise RuntimeError(
+                f"cannot select the initial state of episode {episode}: "
+                f"{type(env).__name__} has no settable 'init_state_id', so episode "
+                "subsets cannot be paired with a full run"
+            ) from error
+
+
 def eval_policy(
     env: gym.vector.VectorEnv,
     policy: PreTrainedPolicy,
@@ -359,14 +388,7 @@ def eval_policy(
             # LIBERO picks its initial state from a file via a monotonically
             # increasing counter (init_state_id), not from the seed. Override
             # it so an explicit episode index really selects that init state.
-            for _i, _ep in enumerate(episode_indices[lo:lo + env.num_envs]):
-                try:
-                    # Match a sequential full run: warmup consumes one init
-                    # state and each batch advances the counter by two, so
-                    # episode i uses init_state 1 + 2*i (measured empirically).
-                    env.envs[_i].init_state_id = 1 + 2 * _ep
-                except (AttributeError, IndexError):
-                    pass
+            pin_init_states(env.envs, episode_indices[lo:lo + env.num_envs])
         elif start_seed is None:
             seeds = None
         else:
